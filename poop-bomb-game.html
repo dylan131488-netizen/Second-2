@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>便便炸弹大冒险</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            touch-action: manipulation;
+        }
+        
+        body {
+            font-family: 'Comic Sans MS', 'Arial Rounded MT Bold', sans-serif;
+            background-color: #87CEEB;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            overflow: hidden;
+            color: #333;
+        }
+        
+        #game-container {
+            position: relative;
+            width: 100%;
+            max-width: 500px;
+            height: 80vh;
+            background-color: #87CEEB;
+            overflow: hidden;
+            border-radius: 20px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+        }
+        
+        #game-canvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+        
+        #ui-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            padding: 10px;
+            display: flex;
+            justify-content: space-between;
+            pointer-events: none;
+        }
+        
+        .ui-panel {
+            background-color: rgba(255, 255, 255, 0.8);
+            padding: 10px 15px;
+            border-radius: 20px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+            font-weight: bold;
+        }
+        
+        #controls {
+            position: absolute;
+            bottom: 20px;
+            left: 0;
+            width: 100%;
+            display: flex;
+            justify-content: space-around;
+            padding: 0 20px;
+        }
+        
+        .control-btn {
+            width: 70px;
+            height: 70px;
+            border-radius: 50%;
+            background-color: rgba(255, 215, 0, 0.9);
+            border: 4px solid #FFA500;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            color: #8B4513;
+            box-shadow: 0 6px 0 #DAA520, 0 8px 10px rgba(0,0,0,0.3);
+            cursor: pointer;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+            transition: all 0.1s;
+        }
+        
+        .control-btn:active {
+            transform: translateY(4px);
+            box-shadow: 0 2px 0 #DAA520, 0 4px 6px rgba(0,0,0,0.3);
+        }
+        
+        #launch-btn {
+            width: 90px;
+            height: 90px;
+            background-color: rgba(255, 105, 180, 0.9);
+            border-color: #FF69B4;
+            font-size: 30px;
+        }
+        
+        #start-screen, #game-over {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background-color: rgba(135, 206, 235, 0.95);
+            z-index: 10;
+        }
+        
+        .screen-title {
+            font-size: 36px;
+            color: #8B4513;
+            margin-bottom: 20px;
+            text-align: center;
+            text-shadow: 2px 2px 0 rgba(255,255,255,0.5);
+        }
+        
+        .screen-btn {
+            background-color: #FFD700;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 30px;
+            font-size: 20px;
+            font-weight: bold;
+            color: #8B4513;
+            margin-top: 20px;
+            box-shadow: 0 6px 0 #DAA520, 0 8px 10px rgba(0,0,0,0.3);
+            cursor: pointer;
+            transition: all 0.1s;
+        }
+        
+        .screen-btn:active {
+            transform: translateY(4px);
+            box-shadow: 0 2px 0 #DAA520, 0 4px 6px rgba(0,0,0,0.3);
+        }
+        
+        .hidden {
+            display: none !important;
+        }
+        
+        #instructions {
+            background-color: rgba(255, 255, 255, 0.8);
+            padding: 15px;
+            border-radius: 15px;
+            margin: 20px;
+            max-width: 80%;
+            text-align: center;
+            line-height: 1.5;
+        }
+        
+        .poop-emoji {
+            font-size: 40px;
+            margin: 10px 0;
+        }
+    </style>
+</head>
+<body>
+    <div id="game-container">
+        <canvas id="game-canvas"></canvas>
+        
+        <div id="ui-container">
+            <div class="ui-panel">分数: <span id="score">0</span></div>
+            <div class="ui-panel">关卡: <span id="level">1</span></div>
+        </div>
+        
+        <div id="controls">
+            <div class="control-btn" id="angle-up">↑</div>
+            <div class="control-btn" id="power-up">+</div>
+            <div class="control-btn" id="launch-btn">💩</div>
+            <div class="control-btn" id="angle-down">↓</div>
+            <div class="control-btn" id="power-down">-</div>
+        </div>
+        
+        <div id="start-screen">
+            <h1 class="screen-title">便便炸弹大冒险</h1>
+            <div class="poop-emoji">💩</div>
+            <div id="instructions">
+                调整角度和力量，发射便便炸弹击中目标！
+            </div>
+            <button class="screen-btn" id="start-btn">开始游戏</button>
+        </div>
+        
+        <div id="game-over" class="hidden">
+            <h1 class="screen-title">游戏结束</h1>
+            <div class="poop-emoji">💥</div>
+            <div id="final-score">最终分数: 0</div>
+            <button class="screen-btn" id="restart-btn">再玩一次</button>
+        </div>
+    </div>
+
+    <script>
+        // 游戏变量
+        let canvas, ctx;
+        let gameActive = false;
+        let score = 0;
+        let level = 1;
+        let player, bombs, targets;
+        
+        // 游戏设置
+        const GROUND_HEIGHT = 80;
+        const PLAYER_RADIUS = 30;
+        const TARGET_SIZE = 60;
+        
+        // 颜色
+        const COLORS = {
+            BACKGROUND: '#87CEEB',
+            GROUND: '#8B4513',
+            PLAYER: '#FFD700',
+            POOP_DARK: '#8B4513',
+            POOP_LIGHT: '#A07828',
+            TARGET: '#FF69B4'
+        };
+        
+        // 初始化游戏
+        function init() {
+            canvas = document.getElementById('game-canvas');
+            ctx = canvas.getContext('2d');
+            
+            // 设置Canvas尺寸
+            resizeCanvas();
+            window.addEventListener('resize', resizeCanvas);
+            
+            // 初始化游戏对象
+            player = {
+                x: 100,
+                y: canvas.height - GROUND_HEIGHT - PLAYER_RADIUS,
+                angle: 45,
+                power: 50
+            };
+            
+            bombs = [];
+            targets = [];
+            
+            // 创建初始目标
+            createTargets();
+            
+            // 设置事件监听器
+            setupEventListeners();
+            
+            // 开始游戏循环
+            requestAnimationFrame(gameLoop);
+        }
+        
+        // 调整Canvas大小
+        function resizeCanvas() {
+            const container = document.getElementById('game-container');
+            canvas.width = container.clientWidth;
+            canvas.height = container.clientHeight;
+        }
+        
+        // 创建目标
+        function createTargets() {
+            targets = [];
+            const targetCount = 2 + level;
+            
+            for (let i = 0; i < targetCount; i++) {
+                const x = 300 + Math.random() * (canvas.width - 400);
+                const y = canvas.height - GROUND_HEIGHT - TARGET_SIZE/2;
+                
+                targets.push({
+                    x: x,
+                    y: y,
+                    width: TARGET_SIZE,
+                    height: TARGET_SIZE,
+                    hit: false
+                });
+            }
+        }
+        
+        // 设置事件监听器
+        function setupEventListeners() {
+            // 开始按钮
+            document.getElementById('start-btn').addEventListener('click', startGame);
+            document.getElementById('restart-btn').addEventListener('click', startGame);
+            
+            // 控制按钮
+            document.getElementById('angle-up').addEventListener('click', () => adjustAngle(5));
+            document.getElementById('angle-down').addEventListener('click', () => adjustAngle(-5));
+            document.getElementById('power-up').addEventListener('click', () => adjustPower(5));
+            document.getElementById('power-down').addEventListener('click', () => adjustPower(-5));
+            document.getElementById('launch-btn').addEventListener('click', launchBomb);
+            
+            // 触摸事件 - 防止默认行为
+            document.addEventListener('touchstart', (e) => {
+                if (e.target.tagName === 'BUTTON' || e.target.classList.contains('control-btn')) {
+                    e.preventDefault();
+                }
+            }, { passive: false });
+        }
+        
+        // 调整角度
+        function adjustAngle(change) {
+            player.angle = Math.max(10, Math.min(80, player.angle + change));
+        }
+        
+        // 调整力量
+        function adjustPower(change) {
+            player.power = Math.max(10, Math.min(100, player.power + change));
+        }
+        
+        // 发射炸弹
+        function launchBomb() {
+            if (!gameActive) return;
+            
+            const angleRad = player.angle * Math.PI / 180;
+            const bomb = {
+                x: player.x,
+                y: player.y,
+                radius: 15,
+                vx: Math.cos(angleRad) * player.power / 10,
+                vy: -Math.sin(angleRad) * player.power / 10,
+                gravity: 0.5,
+                exploded: false,
+                particles: []
+            };
+            
+            bombs.push(bomb);
+        }
+        
+        // 开始游戏
+        function startGame() {
+            document.getElementById('start-screen').classList.add('hidden');
+            document.getElementById('game-over').classList.add('hidden');
+            
+            score = 0;
+            level = 1;
+            player.angle = 45;
+            player.power = 50;
+            
+            bombs = [];
+            createTargets();
+            
+            gameActive = true;
+            
+            updateUI();
+        }
+        
+        // 游戏结束
+        function gameOver() {
+            gameActive = false;
+            document.getElementById('final-score').textContent = `最终分数: ${score}`;
+            document.getElementById('game-over').classList.remove('hidden');
+        }
+        
+        // 更新UI
+        function updateUI() {
+            document.getElementById('score').textContent = score;
+            document.getElementById('level').textContent = level;
+        }
+        
+        // 游戏循环
+        function gameLoop() {
+            // 清空画布
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            // 绘制背景
+            drawBackground();
+            
+            // 绘制玩家
+            drawPlayer();
+            
+            // 更新和绘制炸弹
+            updateBombs();
+            
+            // 绘制目标
+            drawTargets();
+            
+            // 检查游戏状态
+            checkGameState();
+            
+            // 继续游戏循环
+            requestAnimationFrame(gameLoop);
+        }
+        
+        // 绘制背景
+        function drawBackground() {
+            // 天空
+            ctx.fillStyle = COLORS.BACKGROUND;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            // 地面
+            ctx.fillStyle = COLORS.GROUND;
+            ctx.fillRect(0, canvas.height - GROUND_HEIGHT, canvas.width, GROUND_HEIGHT);
+            
+            // 草
+            ctx.fillStyle = '#7CFC00';
+            ctx.fillRect(0, canvas.height - GROUND_HEIGHT, canvas.width, 10);
+        }
+        
+        // 绘制玩家
+        function drawPlayer() {
+            // 玩家身体
+            ctx.fillStyle = COLORS.PLAYER;
+            ctx.beginPath();
+            ctx.arc(player.x, player.y, PLAYER_RADIUS, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // 眼睛
+            ctx.fillStyle = '#000';
+            ctx.beginPath();
+            ctx.arc(player.x + 10, player.y - 10, 5, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // 嘴巴
+            ctx.strokeStyle = '#000';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(player.x, player.y + 5, 10, 0, Math.PI);
+            ctx.stroke();
+            
+            // 发射指示器
+            const angleRad = player.angle * Math.PI / 180;
+            const endX = player.x + Math.cos(angleRad) * 40;
+            const endY = player.y - Math.sin(angleRad) * 40;
+            
+            ctx.strokeStyle = '#FF0000';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(player.x, player.y);
+            ctx.lineTo(endX, endY);
+            ctx.stroke();
+            
+            // 力量指示器
+            const powerBarWidth = 60;
+            const powerBarHeight = 10;
+            const powerX = player.x - powerBarWidth/2;
+            const powerY = player.y - PLAYER_RADIUS - 20;
+            
+            ctx.fillStyle = '#FFF';
+            ctx.fillRect(powerX, powerY, powerBarWidth, powerBarHeight);
+            
+            ctx.fillStyle = '#FF0000';
+            ctx.fillRect(powerX, powerY, (player.power / 100) * powerBarWidth, powerBarHeight);
+            
+            ctx.strokeStyle = '#000';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(powerX, powerY, powerBarWidth, powerBarHeight);
+        }
+        
+        // 更新炸弹
+        function updateBombs() {
+            for (let i = bombs.length - 1; i >= 0; i--) {
+                const bomb = bombs[i];
+                
+                if (!bomb.exploded) {
+                    // 更新位置
+                    bomb.vy += bomb.gravity;
+                    bomb.x += bomb.vx;
+                    bomb.y += bomb.vy;
+                    
+                    // 检查是否落地
+                    if (bomb.y > canvas.height - GROUND_HEIGHT - bomb.radius) {
+                        bomb.exploded = true;
+                        createExplosion(bomb);
+                    }
+                    
+                    // 绘制炸弹
+                    drawBomb(bomb);
+                } else {
+                    // 更新爆炸粒子
+                    updateParticles(bomb);
+                    
+                    // 如果所有粒子都消失了，移除炸弹
+                    if (bomb.particles.length === 0) {
+                        bombs.splice(i, 1);
+                    }
+                }
+            }
+        }
+        
+        // 绘制炸弹
+        function drawBomb(bomb) {
+            // 炸弹主体
+            ctx.fillStyle = COLORS.POOP_DARK;
+            ctx.beginPath();
+            ctx.arc(bomb.x, bomb.y, bomb.radius, 0, Math.PI * 2);
+            ctx.fill();
+            
+            ctx.fillStyle = COLORS.POOP_LIGHT;
+            ctx.beginPath();
+            ctx.arc(bomb.x, bomb.y, bomb.radius - 5, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // 表情
+            ctx.fillStyle = '#000';
+            ctx.beginPath();
+            ctx.arc(bomb.x - 5, bomb.y - 5, 3, 0, Math.PI * 2);
+            ctx.fill();
+            
+            ctx.beginPath();
+            ctx.arc(bomb.x + 5, bomb.y - 5, 3, 0, Math.PI * 2);
+            ctx.fill();
+            
+            ctx.strokeStyle = '#000';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(bomb.x, bomb.y + 3, 5, 0, Math.PI);
+            ctx.stroke();
+        }
+        
+        // 创建爆炸效果
+        function createExplosion(bomb) {
+            for (let i = 0; i < 15; i++) {
+                const angle = Math.random() * Math.PI * 2;
+                const speed = 2 + Math.random() * 6;
+                const size = 3 + Math.random() * 5;
+                const lifetime = 20 + Math.random() * 30;
+                
+                bomb.particles.push({
+                    x: bomb.x,
+                    y: bomb.y,
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed,
+                    size: size,
+                    lifetime: lifetime
+                });
+            }
+            
+            // 检查是否击中目标
+            for (const target of targets) {
+                if (!target.hit && 
+                    bomb.x > target.x && bomb.x < target.x + target.width &&
+                    bomb.y > target.y && bomb.y < target.y + target.height) {
+                    target.hit = true;
+                    score += 100;
+                    updateUI();
+                }
+            }
+        }
+        
+        // 更新粒子
+        function updateParticles(bomb) {
+            for (let i = bomb.particles.length - 1; i >= 0; i--) {
+                const p = bomb.particles[i];
+                
+                p.x += p.vx;
+                p.y += p.vy;
+                p.vy += 0.1; // 重力
+                p.lifetime--;
+                
+                // 绘制粒子
+                ctx.fillStyle = COLORS.POOP_DARK;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // 移除过期粒子
+                if (p.lifetime <= 0) {
+                    bomb.particles.splice(i, 1);
+                }
+            }
+        }
+        
+        // 绘制目标
+        function drawTargets() {
+            for (const target of targets) {
+                if (target.hit) continue;
+                
+                // 目标主体
+                ctx.fillStyle = COLORS.TARGET;
+                ctx.fillRect(target.x, target.y, target.width, target.height);
+                
+                // 表情
+                ctx.fillStyle = '#FFF';
+                ctx.beginPath();
+                ctx.arc(target.x + 15, target.y + 15, 8, 0, Math.PI * 2);
+                ctx.fill();
+                
+                ctx.beginPath();
+                ctx.arc(target.x + 45, target.y + 15, 8, 0, Math.PI * 2);
+                ctx.fill();
+                
+                ctx.fillStyle = '#000';
+                ctx.beginPath();
+                ctx.arc(target.x + 15, target.y + 15, 4, 0, Math.PI * 2);
+                ctx.fill();
+                
+                ctx.beginPath();
+                ctx.arc(target.x + 45, target.y + 15, 4, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // 嘴巴
+                ctx.strokeStyle = '#000';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.arc(target.x + 30, target.y + 35, 10, 0, Math.PI);
+                ctx.stroke();
+            }
+        }
+        
+        // 检查游戏状态
+        function checkGameState() {
+            if (!gameActive) return;
+            
+            // 检查是否所有目标都被击中
+            const allHit = targets.every(target => target.hit);
+            
+            if (allHit) {
+                level++;
+                createTargets();
+                updateUI();
+            }
+            
+            // 检查游戏是否超时（简单实现）
+            if (bombs.length > 10) {
+                gameOver();
+            }
+        }
+        
+        // 初始化游戏
+        window.onload = init;
+    </script>
+</body>
+</html>
